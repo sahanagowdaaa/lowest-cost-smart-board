@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10251f" />
+    <meta name="description" content="An offline-first, low-cost smart board with local PowerPoint presentation." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="board.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Smart Board | Seamless Teaching</title>
+  </head>
+  <body>
+    <section id="login-screen" class="auth-screen">
+      <div class="auth-card">
+        <a class="brand auth-brand" href="#" aria-label="Chalkboard home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span><strong>chalkboard</strong><small>LOW-COST SMART BOARD</small></span>
+        </a>
+        <h1 id="auth-title">Teacher sign in</h1>
+        <p class="auth-intro">Sign in to open your smart board and lesson history.</p>
+        <form id="auth-form">
+          <label for="auth-email">Teacher email</label>
+          <input id="auth-email" type="email" autocomplete="username" required maxlength="120" />
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" required minlength="8" />
+          <div id="auth-confirm-row" hidden>
+            <label for="auth-confirm-password">Confirm password</label>
+            <input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="8" />
+          </div>
+          <p id="auth-message" class="auth-message" role="alert" aria-live="polite"></p>
+          <button id="auth-submit" class="button primary auth-submit" type="submit">Sign in</button>
+        </form>
+        <button id="auth-toggle" class="text-button auth-toggle" type="button">New teacher? Create a local account</button>
+        <p class="security-note">Demo accounts and lessons stay in this browser. This local prototype does not provide server-backed authentication or secure multi-device accounts.</p>
+      </div>
+    </section>
+
+    <main id="app-shell" class="app-shell" hidden>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Smart Board home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span><strong>chalkboard</strong><small>LOW-COST SMART BOARD</small></span>
+        </a>
+        <div class="lesson-name-wrap">
+          <label class="visually-hidden" for="lesson-name">Lesson name</label>
+          <input id="lesson-name" class="lesson-name" value="Untitled lesson" maxlength="70" />
+          <span id="save-status" class="save-status"><i></i> Saved on this device</span>
+        </div>
+        <div class="top-actions">
+          <button id="camera-button" class="button quiet" title="Connect an IR-sensitive camera">Connect camera</button>
+          <button id="screen-share-button" class="button quiet" title="Share your screen or browser tab">Share screen</button>
+          <button id="share-button" class="button quiet" title="Export the lesson as a JSON file">Export lesson</button>
+          <button id="logout-button" class="button quiet" title="Sign out of this local account">Sign out</button>
+          <button id="fullscreen-button" class="icon-button" title="Full screen" aria-label="Full screen">⛶</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="toolbar" aria-label="Board tools">
+          <div class="tool-group">
+            <button class="tool active" data-tool="pen" title="Pen (P)" aria-label="Pen tool"><span class="tool-icon pen-icon"></span><small>Pen</small></button>
+            <button class="tool" data-tool="highlighter" title="Highlighter (H)" aria-label="Highlighter tool"><span class="tool-icon highlight-icon"></span><small>Highlight</small></button>
+            <button class="tool" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool"><span class="tool-icon eraser-icon"></span><small>Eraser</small></button>
+            <button id="select-tool" class="tool" title="Select and move objects" aria-label="Select tool"><span class="tool-icon select-icon"></span><small>Select</small></button>
+          </div>
+          <div class="divider"></div>
+          <div class="palette" role="group" aria-label="Ink color">
+            <button class="swatch selected" data-color="#173c33" style="--swatch:#173c33" aria-label="Forest green"></button>
+            <button class="swatch" data-color="#2358c4" style="--swatch:#2358c4" aria-label="Blue"></button>
+            <button class="swatch" data-color="#cf5144" style="--swatch:#cf5144" aria-label="Red"></button>
+            <button class="swatch" data-color="#d69b17" style="--swatch:#d69b17" aria-label="Gold"></button>
+            <button class="swatch" data-color="#7a58bd" style="--swatch:#7a58bd" aria-label="Purple"></button>
+          </div>
+          <div class="divider"></div>
+          <label class="size-control" for="stroke-size"><span>Stroke</span><input id="stroke-size" type="range" min="2" max="22" value="5" /><output id="stroke-size-value">5</output></label>
+          <div class="divider"></div>
+          <button id="shape-button" class="tool assist-tool" title="Recognize the last stroke with an on-device k-nearest-neighbor model"><span class="tool-icon sparkle-icon">✦</span><small>Shape AI</small></button>
+          <div class="spacer"></div>
+          <button id="undo-button" class="tool" title="Undo (Ctrl+Z)" aria-label="Undo"><span class="tool-icon">↶</span><small>Undo</small></button>
+          <button id="clear-button" class="tool danger-tool" title="Clear this page" aria-label="Clear board"><span class="tool-icon">⌫</span><small>Clear</small></button>
+        </aside>
+
+        <section class="board-area" aria-label="Teaching board">
+          <div class="board-header">
+            <div class="board-context"><span class="live-dot"></span><span id="board-mode">Ready to teach</span><span class="context-separator">/</span><span id="page-label">Page 1</span><span id="teacher-label" class="teacher-label"></span></div>
+            <div class="board-actions">
+              <button id="history-button" class="button quiet small-button">Board history</button>
+              <button id="notes-button" class="button quiet small-button">✦ AI notes</button>
+              <button id="present-button" class="button quiet small-button">▶ Present</button>
+              <button id="open-ppt-button" class="button quiet small-button">▣ Open PPT</button>
+              <button id="new-lesson-button" class="button quiet small-button">New lesson</button>
+              <button id="background-button" class="button quiet small-button">Board style <span>▾</span></button>
+              <button id="add-page-button" class="button primary small-button">＋ Add page</button>
+            </div>
+          </div>
+          <div id="screen-share-status" class="screen-share-status" role="status" aria-live="polite" hidden>
+            <span><i></i> Screen capture is active in this browser</span>
+            <button id="stop-screen-share-button" class="button tiny-button" type="button">Stop sharing</button>
+          </div>
+          <div id="canvas-wrap" class="canvas-wrap">
+            <div class="board-grid" aria-hidden="true"></div>
+            <canvas id="board" aria-label="Drawing canvas. Use a mouse, touch screen, or a calibrated IR stylus."></canvas>
+            <div id="board-calibration-target" class="board-calibration-target" aria-hidden="true" hidden><span></span></div>
+            <div id="welcome-hint" class="welcome-hint">
+              <span class="hint-icon">✎</span>
+              <strong>Your board is ready</strong>
+              <span>Write or sketch anywhere to begin. Your lesson saves automatically on this device.</span>
+              <button id="dismiss-hint" class="text-button">Got it</button>
+            </div>
+            <div id="shape-suggestion" class="shape-suggestion" hidden>
+              <span id="suggestion-text">Shape suggestion</span>
+              <button id="apply-shape-button" class="button primary tiny-button">Apply</button>
+              <button id="dismiss-shape-button" class="icon-button tiny-icon" aria-label="Dismiss suggestion">×</button>
+            </div>
+            <div class="board-corner-label">CLASSROOM BOARD</div>
+          </div>
+          <footer class="board-footer">
+            <div class="footer-left"><span class="shortcut-hint"><kbd>P</kbd> pen</span><span class="shortcut-hint"><kbd>E</kbd> erase</span><span class="shortcut-hint"><kbd>⌘ Z</kbd> undo</span></div>
+            <div class="page-controls"><button id="previous-page" class="page-arrow" aria-label="Previous page">‹</button><span id="page-count">1 / 1</span><button id="next-page" class="page-arrow" aria-label="Next page">›</button></div>
+            <div class="footer-right"><span id="camera-status" class="camera-status"><i></i> Mouse / touch</span></div>
+          </footer>
+        </section>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <dialog id="camera-dialog" class="camera-dialog">
+      <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
+      <div class="dialog-heading"><span class="eyebrow">HARDWARE SETUP</span><h1>Connect your IR pen</h1><p>Reuse a projector, a computer, and a camera that can see the pen’s infrared LED.</p></div>
+      <div class="camera-preview-wrap"><video id="camera-video" autoplay muted playsinline></video><canvas id="camera-overlay"></canvas><div id="camera-empty" class="camera-empty"><span>◉</span><strong>Camera preview</strong><small>Allow camera access when your browser asks.</small></div></div>
+      <div class="camera-controls">
+        <label for="threshold-range">IR brightness threshold <output id="threshold-value">220</output></label>
+        <input id="threshold-range" type="range" min="150" max="250" value="220" />
+        <p class="camera-note">Aim the IR pen at each projected corner. The camera image is processed locally and is never recorded or uploaded.</p>
+      </div>
+      <div id="calibration-instructions" class="calibration-instructions" hidden>
+        <div class="calibration-progress"><span id="calibration-step">1 of 4</span><span id="calibration-target-name">Top left</span></div>
+        <p>Point the lit IR pen at the highlighted corner on the board, then capture its position.</p>
+        <button id="capture-point-button" type="button" class="button primary">Capture corner</button>
+        <button id="reset-calibration-button" type="button" class="text-button">Start over</button>
+      </div>
+      <div class="dialog-actions"><button id="start-camera-button" type="button" class="button primary">Start camera</button><button id="begin-calibration-button" type="button" class="button" disabled>Calibrate board</button></div>
+    </dialog>
+
+    <dialog id="background-dialog" class="background-dialog">
+      <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
+      <div class="dialog-heading"><span class="eyebrow">BOARD APPEARANCE</span><h1>Choose a surface</h1><p>Pick a background with clear contrast for your notes.</p></div>
+      <div class="background-choices">
+        <button data-background="paper" class="background-choice selected"><span class="surface-preview paper-preview"></span><strong>Warm paper</strong></button>
+        <button data-background="dark" class="background-choice"><span class="surface-preview dark-preview"></span><strong>Forest board</strong></button>
+        <button data-background="grid" class="background-choice"><span class="surface-preview grid-preview"></span><strong>Graph</strong></button>
+      </div>
+    </dialog>
+
+    <dialog id="history-dialog" class="history-dialog">
+      <form method="dialog"><button class="dialog-close" aria-label="Close board history">×</button></form>
+      <div class="dialog-heading"><span class="eyebrow">PREVIOUS TEACHINGS</span><h1>Board history</h1><p>Saved lessons are stored in this browser for the signed-in account.</p></div>
+      <div class="history-toolbar">
+        <label class="visually-hidden" for="history-search">Search lesson history</label>
+        <input id="history-search" type="search" placeholder="Search lessons" />
+        <button id="history-new-button" class="button primary" type="button">＋ New lesson</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+      <p class="security-note">Clearing this browser’s site data may remove locally stored accounts and lessons. Export important lessons for backup.</p>
+    </dialog>
+
+    <dialog id="notes-dialog" class="feature-dialog">
+      <form method="dialog"><button class="dialog-close" aria-label="Close notes">×</button></form>
+      <div class="dialog-heading"><span class="eyebrow">LESSON ASSISTANT</span><h1>AI notes</h1><p>Paste a lesson or transcript, or use text extracted from the open PowerPoint. Notes are organized locally in your browser and are not sent to an AI service.</p></div>
+      <label class="feature-label" for="notes-source">Lesson text or transcript</label>
+      <textarea id="notes-source" rows="7" placeholder="Add lesson text here…"></textarea>
+      <div class="feature-actions"><button id="use-pptx-notes-button" class="button" type="button">Use current PowerPoint slides</button><button id="generate-notes-button" class="button primary" type="button">Generate notes</button></div>
+      <div id="notes-result-wrap" class="notes-result-wrap" hidden><label class="feature-label" for="notes-result">Generated notes</label><textarea id="notes-result" rows="9" readonly></textarea><div class="feature-actions"><button id="copy-notes-button" class="button" type="button">Copy notes</button><button id="download-notes-button" class="button" type="button">Download .txt</button></div></div>
+    </dialog>
+
+    <section id="presentation" class="presentation" aria-label="Lesson presentation" hidden>
+      <header class="presentation-bar"><div><strong id="presentation-title">Lesson presentation</strong><small id="presentation-count">Page 1 / 1</small></div><div class="presentation-actions"><button id="presentation-share" class="button">Share screen</button><button id="presentation-exit" class="button">Exit presentation ✕</button></div></header>
+      <div class="presentation-stage"><canvas id="presentation-canvas" aria-label="Current presentation slide"></canvas><div id="pptx-presentation" class="pptx-presentation" hidden></div><button id="presentation-prev" class="presentation-arrow" aria-label="Previous slide">‹</button><button id="presentation-next" class="presentation-arrow" aria-label="Next slide">›</button></div>
+      <footer class="presentation-hint">Use ← and → to navigate · Esc to exit</footer>
+    </section>
+
+    <input id="pptx-file-input" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden />
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

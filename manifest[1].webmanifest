@@ -1,0 +1,10 @@
+{
+  "name": "Chalkboard Smart Board",
+  "short_name": "Chalkboard",
+  "description": "An offline-first, low-cost interactive classroom board.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f4ef",
+  "theme_color": "#10251f",
+  "icons": [{ "src": "board.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
